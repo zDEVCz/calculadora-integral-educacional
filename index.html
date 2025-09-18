@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cálculo Integral - Visualização Interativa</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- CSS personalizado -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="gradient-bg">
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <i class="fas fa-calculator header-icon"></i>
+                <h1 class="header-title">Sistema de Cálculo Integral</h1>
+            </div>
+            <p class="header-subtitle">
+                Visualize e calcule áreas sob curvas através de somas de Riemann e integração definida
+            </p>
+        </div>
+
+        <div class="main-grid">
+            <!-- Painel de Entrada -->
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-book-open"></i>
+                            Entrada de Dados
+                        </h2>
+                        <p class="card-description">Configure sua função e limites de integração</p>
+                    </div>
+                    <div class="card-content">
+                        <div class="input-group">
+                            <label for="function" class="label">Função f(x)</label>
+                            <input type="text" id="function" class="input font-mono" 
+                                   placeholder="Ex: x^2, sin(x), 2*x + 1" value="x^2">
+                            <p class="help-text">Use ^ para potências (x^2), sin(x), cos(x), etc.</p>
+                        </div>
+
+                        <div class="limits-grid">
+                            <div class="input-group">
+                                <label for="limitA" class="label">Limite Inferior (a)</label>
+                                <input type="number" id="limitA" class="input" step="any" value="0">
+                            </div>
+                            <div class="input-group">
+                                <label for="limitB" class="label">Limite Superior (b)</label>
+                                <input type="number" id="limitB" class="input" step="any" value="2">
+                            </div>
+                        </div>
+
+                        <div class="slider-group">
+                            <label class="label">
+                                Número de Subintervalos: <span id="subdivisions-value">10</span>
+                            </label>
+                            <input type="range" id="subdivisions" class="slider" 
+                                   min="5" max="100" step="5" value="10">
+                        </div>
+
+                        <div class="button-group">
+                            <button id="calculate-btn" class="btn btn-primary">
+                                <i class="fas fa-play"></i>
+                                Calcular
+                            </button>
+                            <button id="reset-btn" class="btn btn-secondary">
+                                <i class="fas fa-redo-alt"></i>
+                            </button>
+                        </div>
+
+                        <div id="error-message" class="alert hidden">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span id="error-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Exemplos -->
+                <div class="card examples-card">
+                    <div class="card-header">
+                        <h3 class="card-title small">Exemplos Pré-definidos</h3>
+                    </div>
+                    <div class="card-content">
+                        <div id="examples-container" class="examples-grid">
+                            <!-- Exemplos serão inseridos aqui via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área Principal -->
+            <div class="main-content">
+                <!-- Visualização -->
+                <div id="visualization-container" class="card hidden">
+                    <div class="card-header">
+                        <h2 class="card-title">Visualização Gráfica</h2>
+                        <p class="card-description">Função contínua e aproximação por retângulos de Riemann</p>
+                    </div>
+                    <div class="card-content">
+                        <div id="plot-container" class="plot-area"></div>
+                    </div>
+                </div>
+
+                <!-- Resultados -->
+                <div id="results-container" class="card hidden">
+                    <div class="card-header">
+                        <h2 class="card-title">Resultados dos Cálculos</h2>
+                        <p class="card-description">Comparação entre diferentes métodos de aproximação</p>
+                    </div>
+                    <div class="card-content">
+                        <!-- Tabs -->
+                        <div class="tabs">
+                            <div class="tab-list">
+                                <button id="tab-riemann" class="tab tab-active">
+                                    Somas de Riemann
+                                </button>
+                                <button id="tab-comparison" class="tab tab-inactive">
+                                    Comparação
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Conteúdo das Tabs -->
+                        <div id="riemann-content" class="tab-content">
+                            <div class="results-grid">
+                                <div class="result-card">
+                                    <div class="result-header">
+                                        <h4 class="result-title">Soma à Esquerda</h4>
+                                    </div>
+                                    <div class="result-content">
+                                        <div class="result-value blue" id="result-left">-</div>
+                                        <div id="error-left" class="result-error"></div>
+                                    </div>
+                                </div>
+
+                                <div class="result-card">
+                                    <div class="result-header">
+                                        <h4 class="result-title">Soma à Direita</h4>
+                                    </div>
+                                    <div class="result-content">
+                                        <div class="result-value green" id="result-right">-</div>
+                                        <div id="error-right" class="result-error"></div>
+                                    </div>
+                                </div>
+
+                                <div class="result-card">
+                                    <div class="result-header">
+                                        <h4 class="result-title">Ponto Médio</h4>
+                                    </div>
+                                    <div class="result-content">
+                                        <div class="result-value purple" id="result-middle">-</div>
+                                        <div id="error-middle" class="result-error"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="comparison-content" class="tab-content hidden">
+                            <div class="comparison-section">
+                                <div class="exact-value-section">
+                                    <div class="exact-value-header">
+                                        <span class="label">Valor Exato (Analítico):</span>
+                                        <span class="exact-value" id="exact-value">-</span>
+                                    </div>
+                                    
+                                    <div id="analysis-section" class="analysis-content hidden">
+                                        <div class="analysis-title">
+                                            <strong>Análise de Precisão:</strong>
+                                        </div>
+                                        <div class="analysis-points">
+                                            <div class="analysis-point">
+                                                • O método do <strong>ponto médio</strong> geralmente oferece a melhor aproximação
+                                            </div>
+                                            <div class="analysis-point">
+                                                • Aumentar o número de subintervalos melhora a precisão
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="info-grid">
+                                    <div class="info-section">
+                                        <h4 class="info-title">Configuração Atual:</h4>
+                                        <ul id="current-config" class="config-list">
+                                            <!-- Configuração será inserida aqui -->
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="info-section">
+                                        <h4 class="info-title">Aplicação:</h4>
+                                        <p class="info-text">
+                                            Esta integral representa a área sob a curva da função no intervalo especificado, 
+                                            útil em problemas de engenharia como cálculo de trabalho, consumo energético, ou 
+                                            análise de distribuições.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informações Educacionais -->
+                <div id="educational-info" class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-book-open"></i>
+                            Como Usar o Sistema
+                        </h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="educational-grid">
+                            <div class="educational-item">
+                                <h4 class="educational-title">1. Entrada da Função</h4>
+                                <p class="educational-text">
+                                    Digite sua função matemática usando a notação padrão:
+                                </p>
+                                <ul class="educational-list">
+                                    <li>• Potências: x^2, x^3</li>
+                                    <li>• Trigonométricas: sin(x), cos(x)</li>
+                                    <li>• Lineares: 2*x + 1</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="educational-item">
+                                <h4 class="educational-title">2. Definir Limites</h4>
+                                <p class="educational-text">
+                                    Estabeleça o intervalo de integração [a, b] onde deseja calcular a área sob a curva.
+                                </p>
+                            </div>
+                            
+                            <div class="educational-item">
+                                <h4 class="educational-title">3. Ajustar Precisão</h4>
+                                <p class="educational-text">
+                                    Use o controle deslizante para alterar o número de subintervalos. 
+                                    Mais subintervalos = maior precisão.
+                                </p>
+                            </div>
+                            
+                            <div class="educational-item">
+                                <h4 class="educational-title">4. Analisar Resultados</h4>
+                                <p class="educational-text">
+                                    Compare os diferentes métodos de aproximação e observe como se aproximam do valor exato.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <i class="fas fa-spinner fa-spin loading-spinner"></i>
+            <p class="loading-text">Calculando integral...</p>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
